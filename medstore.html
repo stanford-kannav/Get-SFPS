@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedStore POS - Medical Store Management Software</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 240px; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column;
+      padding: 20px 14px; flex-shrink: 0;
+    }
+    .brand { font-size: 1.25rem; font-weight: 700; padding: 6px 10px 20px; border-bottom: 1px solid #1e293b; color: #2dd4bf; }
+    .brand span { display: block; font-size: 0.75rem; color: #94a3b8; font-weight: 400; margin-top: 2px; }
+    .nav { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav button {
+      background: transparent; color: #cbd5e1; border: none; text-align: left;
+      padding: 11px 14px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 500;
+      transition: 0.15s;
+    }
+    .nav button:hover { background: #1e293b; color: #fff; }
+    .nav button.active { background: var(--primary); color: #fff; }
+    .backup-box { border-top: 1px solid #1e293b; padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .backup-box button {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 8px;
+      border-radius: 6px; cursor: pointer; font-size: 0.82rem;
+    }
+    .backup-box button:hover { background: #334155; }
+
+    /* Main Content */
+    .main { flex: 1; padding: 24px; overflow-y: auto; max-width: 1400px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    .header h1 { font-size: 1.5rem; font-weight: 700; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Cards */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--surface); padding: 18px; border-radius: 10px; border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .stat-label { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .stat-value { font-size: 1.75rem; font-weight: 700; margin-top: 6px; }
+    .stat-card.danger .stat-value { color: var(--danger); }
+    .stat-card.warn .stat-value { color: var(--warn); }
+    .stat-card.success .stat-value { color: var(--primary); }
+
+    .card {
+      background: var(--surface); border-radius: 10px; border: 1px solid var(--border);
+      padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Forms & Inputs */
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 0.92rem; background: #fff; color: var(--text);
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary-light); border-color: var(--primary); }
+
+    .btn {
+      padding: 9px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;
+      font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Badges */
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+
+    /* POS Layout */
+    .pos-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .pos-layout { grid-template-columns: 1fr; }
+    }
+    .search-results { max-height: 360px; overflow-y: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .med-item {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+      border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .med-item:last-child { border-bottom: none; }
+    .med-item-info strong { display: block; font-size: 0.95rem; }
+    .med-item-info small { color: var(--muted); font-size: 0.8rem; }
+
+    .bill-summary { border-top: 2px dashed var(--border); margin-top: 14px; padding-top: 12px; }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.92rem; }
+    .summary-row.total { font-size: 1.2rem; font-weight: 700; color: var(--primary-dark); margin-top: 8px; }
+
+    /* Modal / Printable Invoice */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px; max-width: 650px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 24px;
+    }
+    .invoice-header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 14px; }
+    .invoice-meta { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #invoice-modal, #invoice-modal * { visibility: visible; }
+      #invoice-modal { position: absolute; left: 0; top: 0; width: 100%; background: #fff; padding: 0; }
+      .modal { box-shadow: none; max-width: 100%; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar no-print">
+    <div class="brand">
+      MedStore POS
+      <span>Pharmacy Management</span>
+    </div>
+    <nav class="nav">
+      <button class="active" onclick="switchTab('dashboard', this)">Dashboard</button>
+      <button onclick="switchTab('pos', this)">Billing / POS</button>
+      <button onclick="switchTab('inventory', this)">Inventory</button>
+      <button onclick="switchTab('sales', this)">Sales History</button>
+      <button onclick="switchTab('settings', this)">Store Settings</button>
+    </nav>
+    <div class="backup-box">
+      <button onclick="exportBackup()">Export Data Backup</button>
+      <button onclick="document.getElementById('import-file').click()">Import Backup</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main no-print">
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="section active">
+      <div class="header">
+        <h1>Store Dashboard</h1>
+        <button class="btn btn-primary" onclick="switchTab('pos', document.querySelectorAll('.nav button')[1])">+ New Bill</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card success">
+          <div class="stat-label">Today's Sales</div>
+          <div class="stat-value" id="stat-today-sales">₹0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Medicines (Batches)</div>
+          <div class="stat-value" id="stat-total-meds">0</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="stat-label">Low Stock (&lt; 10 units)</div>
+          <div class="stat-value" id="stat-low-stock">0</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">Expired / Expiring (30d)</div>
+          <div class="stat-value" id="stat-expiring">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Stock &amp; Expiry Alerts</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Medicine</th>
+                <th>Batch No.</th>
+                <th>Expiry Date</th>
+                <th>Stock</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- POS / BILLING -->
+    <section id="pos" class="section">
+      <div class="header">
+        <h1>Point of Sale (Billing)</h1>
+      </div>
+
+      <div class="pos-layout">
+        <!-- Left: Search Medicines -->
+        <div class="card">
+          <div class="card-title">Search Medicine</div>
+          <input type="text" id="pos-search" placeholder="Search by medicine name, salt/generic, or batch..." oninput="renderPosSearch()" />
+          <div class="search-results" id="pos-results"></div>
+        </div>
+
+        <!-- Right: Current Bill Cart -->
+        <div class="card">
+          <div class="card-title">
+            <span>Current Invoice</span>
+            <button class="btn btn-secondary btn-sm" onclick="clearCart()">Clear</button>
+          </div>
+
+          <div class="grid-form" style="margin-bottom: 14px;">
+            <div class="field">
+              <label>Patient / Customer Name</label>
+              <input type="text" id="cust-name" placeholder="Walk-in Customer" />
+            </div>
+            <div class="field">
+              <label>Phone Number</label>
+              <input type="text" id="cust-phone" placeholder="Optional" />
+            </div>
+            <div class="field">
+              <label>Prescribed By (Doctor)</label>
+              <input type="text" id="cust-doctor" placeholder="Dr. Name (Optional)" />
+            </div>
+            <div class="field">
+              <label>Overall Discount (%)</label>
+              <input type="number" id="bill-discount" value="0" min="0" max="100" oninput="renderCart()" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Qty</th>
+                  <th>MRP</th>
+                  <th>Total</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="cart-table"></tbody>
+            </table>
+          </div>
+
+          <div class="bill-summary">
+            <div class="summary-row"><span>Gross MRP Total:</span><span id="sum-gross">₹0.00</span></div>
+            <div class="summary-row"><span>Discount:</span><span id="sum-discount">- ₹0.00</span></div>
+            <div class="summary-row"><span>Included GST (CGST+SGST):</span><span id="sum-gst">₹0.00</span></div>
+            <div class="summary-row total"><span>Net Payable:</span><span id="sum-net">₹0.00</span></div>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <button class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="checkout()">Complete Sale &amp; Print Invoice</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section id="inventory" class="section">
+      <div class="header">
+        <h1>Medicine Inventory</h1>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="inv-form-title">Add New Medicine Batch</div>
+        <form id="med-form" onsubmit="saveMedicine(event)">
+          <input type="hidden" id="med-id" />
+          <div class="grid-form">
+            <div class="field">
+              <label>Medicine Name *</label>
+              <input type="text" id="med-name" required placeholder="e.g., Dolo 650" />
+            </div>
+            <div class="field">
+              <label>Generic / Composition</label>
+              <input type="text" id="med-generic" placeholder="e.g., Paracetamol 650mg" />
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <select id="med-category">
+                <option>Tablet</option>
+                <option>Capsule</option>
+                <option>Syrup</option>
+                <option>Injection</option>
+                <option>Ointment</option>
+                <option>Drops</option>
+                <option>Surgical / Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Batch No. *</label>
+              <input type="text" id="med-batch" required placeholder="e.g., B2409" />
+            </div>
+            <div class="field">
+              <label>Expiry Date *</label>
+              <input type="date" id="med-expiry" required />
+            </div>
+            <div class="field">
+              <label>Stock Quantity *</label>
+              <input type="number" id="med-qty" required min="0" placeholder="e.g., 50" />
+            </div>
+            <div class="field">
+              <label>MRP per Unit (₹, Incl. GST) *</label>
+              <input type="number" id="med-mrp" required min="0" step="0.01" placeholder="e.g., 30.00" />
+            </div>
+            <div class="field">
+              <label>GST (%)</label>
+              <select id="med-gst">
+                <option value="12">12%</option>
+                <option value="5">5%</option>
+                <option value="18">18%</option>
+                <option value="0">0% (Exempt)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 14px; display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-primary" id="med-submit-btn">Add Medicine</button>
+            <button type="button" class="btn btn-secondary" onclick="resetMedForm()">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Stock List</span>
+          <input type="text" id="inv-search" placeholder="Filter inventory..." style="max-width: 260px;" oninput="renderInventory()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Medicine &amp; Salt</th>
+                <th>Category</th>
+                <th>Batch</th>
+                <th>Expiry</th>
+                <th>Stock</th>
+                <th>MRP (₹)</th>
+                <th>GST</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SALES HISTORY -->
+    <section id="sales" class="section">
+      <div class="header">
+        <h1>Sales History</h1>
+        <input type="text" id="sales-search" placeholder="Search Invoice # or Customer..." style="max-width: 260px;" oninput="renderSales()" />
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Invoice #</th>
+                <th>Date &amp; Time</th>
+                <th>Customer</th>
+                <th>Doctor</th>
+                <th>Items</th>
+                <th>Net Total</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="sales-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORE SETTINGS -->
+    <section id="settings" class="section">
+      <div class="header">
+        <h1>Store Details (For Invoice Header)</h1>
+      </div>
+      <div class="card" style="max-width: 650px;">
+        <form onsubmit="saveSettings(event)">
+          <div class="grid-form">
+            <div class="field">
+              <label>Medical Store Name</label>
+              <input type="text" id="set-name" required />
+            </div>
+            <div class="field">
+              <label>Drug License No. (DL No.)</label>
+              <input type="text" id="set-dl" />
+            </div>
+            <div class="field">
+              <label>GSTIN</label>
+              <input type="text" id="set-gstin" />
+            </div>
+            <div class="field">
+              <label>Phone Number</label>
+              <input type="text" id="set-phone" />
+            </div>
+          </div>
+          <div class="field" style="margin-top: 12px;">
+            <label>Store Address</label>
+            <input type="text" id="set-address" />
+          </div>
+          <div style="margin-top: 16px;">
+            <button type="submit" class="btn btn-primary">Save Store Settings</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Printable Invoice Modal -->
+  <div class="modal-backdrop" id="invoice-modal">
+    <div class="modal">
+      <div id="invoice-content"></div>
+      <div class="modal-actions no-print">
+        <button class="btn btn-secondary" onclick="closeInvoiceModal()">Close</button>
+        <button class="btn btn-primary" onclick="window.print()">Print Invoice</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Initial State & Persistence ---
+    const STORAGE_KEYS = {
+      MEDS: 'medstore_medicines_v1',
+      SALES: 'medstore_sales_v1',
+      SETTINGS: 'medstore_settings_v1'
+    };
+
+    const defaultSettings = {
+      name: 'Apollo Care Medical & General Store',
+      dl: 'DL-MH-20B-104921 / 21B-104922',
+      gstin: '27AABCU9603R1ZM',
+      phone: '+91 98765 43210',
+      address: 'Shop 4, Main Market Road, City Center'
+    };
+
+    function getFutureDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    const sampleMedicines = [
+      { id: 'm1', name: 'Dolo 650mg Strip (15 Tabs)', generic: 'Paracetamol 650mg', category: 'Tablet', batch: 'DL2401', expiry: getFutureDate(365), qty: 45, mrp: 33.75, gst: 12 },
+      { id: 'm2', name: 'Azithral 500mg (5 Tabs)', generic: 'Azithromycin 500mg', category: 'Tablet', batch: 'AZ991', expiry: getFutureDate(180), qty: 18, mrp: 119.00, gst: 12 },
+      { id: 'm3', name: 'Pan-D Capsule (15 Caps)', generic: 'Pantoprazole + Domperidone', category: 'Capsule', batch: 'PD442', expiry: getFutureDate(20), qty: 7, mrp: 199.00, gst: 12 },
+      { id: 'm4', name: 'Ascoril LS Syrup 100ml', generic: 'Levosalbutamol + Ambroxol', category: 'Syrup', batch: 'AS102', expiry: getFutureDate(240), qty: 14, mrp: 118.00, gst: 12 },
+      { id: 'm5', name: 'Betadine Ointment 20g', generic: 'Povidone-Iodine 5%', category: 'Ointment', batch: 'BT008', expiry: getFutureDate(-10), qty: 5, mrp: 132.00, gst: 12 }
+    ];
+
+    let medicines = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEDS)) || sampleMedicines;
+    let sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES)) || [];
+    let settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)) || defaultSettings;
+    let cart = [];
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEYS.MEDS, JSON.stringify(medicines));
+      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    }
+
+    // --- Helpers ---
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function getExpiryStatus(expiryStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const exp = new Date(expiryStr + 'T00:00:00');
+      const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) return { code: 'expired', label: 'Expired', cls: 'badge-danger' };
+      if (diffDays <= 30) return { code: 'expiring', label: `Exp in ${diffDays}d`, cls: 'badge-warn' };
+      return { code: 'ok', label: 'Good', cls: 'badge-ok' };
+    }
+
+    // --- Navigation ---
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      if (tabId === 'dashboard') renderDashboard();
+      if (tabId === 'pos') { renderPosSearch(); renderCart(); }
+      if (tabId === 'inventory') renderInventory();
+      if (tabId === 'sales') renderSales();
+      if (tabId === 'settings') loadSettingsForm();
+    }
+
+    // --- Dashboard ---
+    function renderDashboard() {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const todaySales = sales
+        .filter(s => s.dateISO.startsWith(todayStr))
+        .reduce((sum, s) => sum + s.netTotal, 0);
+
+      let lowStockCount = 0;
+      let expiringCount = 0;
+      const alertRows = [];
+
+      medicines.forEach(m => {
+        const exp = getExpiryStatus(m.expiry);
+        const isLow = m.qty < 10;
+        if (isLow) lowStockCount++;
+        if (exp.code === 'expired' || exp.code === 'expiring') expiringCount++;
+
+        if (isLow || exp.code !== 'ok') {
+          let badges = [];
+          if (exp.code !== 'ok') badges.push(`<span class="badge ${exp.cls}">${exp.label}</span>`);
+          if (isLow) badges.push(`<span class="badge badge-warn">${m.qty === 0 ? 'Out of Stock' : 'Low Stock'}</span>`);
+          alertRows.push(`
+            <tr>
+              <td><strong>${esc(m.name)}</strong><br><small style="color:var(--muted)">${esc(m.generic)}</small></td>
+              <td>${esc(m.batch)}</td>
+              <td>${esc(m.expiry)}</td>
+              <td>${m.qty}</td>
+              <td>${badges.join(' ')}</td>
+            </tr>
+          `);
+        }
+      });
+
+      document.getElementById('stat-today-sales').textContent = `₹${todaySales.toFixed(2)}`;
+      document.getElementById('stat-total-meds').textContent = medicines.length;
+      document.getElementById('stat-low-stock').textContent = lowStockCount;
+      document.getElementById('stat-expiring').textContent = expiringCount;
+
+      document.getElementById('alerts-table').innerHTML = alertRows.length
+        ? alertRows.join('')
+        : '<tr><td colspan="5" style="text-align:center;color:var(--muted)">All medicines are in good stock and within expiry!</td></tr>';
+    }
+
+    // --- Inventory Management ---
+    function saveMedicine(e) {
+      e.preventDefault();
+      const id = document.getElementById('med-id').value;
+      const medObj = {
+        id: id || 'm_' + Date.now(),
+        name: document.getElementById('med-name').value.trim(),
+        generic: document.getElementById('med-generic').value.trim(),
+        category: document.getElementById('med-category').value,
+        batch: document.getElementById('med-batch').value.trim(),
+        expiry: document.getElementById('med-expiry').value,
+        qty: parseInt(document.getElementById('med-qty').value, 10),
+        mrp: parseFloat(document.getElementById('med-mrp').value),
+        gst: parseFloat(document.getElementById('med-gst').value)
+      };
+
+      if (id) {
+        const idx = medicines.findIndex(m => m.id === id);
+        if (idx > -1) medicines[idx] = medObj;
+      } else {
+        medicines.unshift(medObj);
+      }
+
+      saveData();
+      resetMedForm();
+      renderInventory();
+    }
+
+    function editMedicine(id) {
+      const m = medicines.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('med-id').value = m.id;
+      document.getElementById('med-name').value = m.name;
+      document.getElementById('med-generic').value = m.generic;
+      document.getElementById('med-category').value = m.category;
+      document.getElementById('med-batch').value = m.batch;
+      document.getElementById('med-expiry').value = m.expiry;
+      document.getElementById('med-qty').value = m.qty;
+      document.getElementById('med-mrp').value = m.mrp;
+      document.getElementById('med-gst').value = m.gst;
+      document.getElementById('inv-form-title').textContent = 'Edit Medicine Batch';
+      document.getElementById('med-submit-btn').textContent = 'Update Medicine';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteMedicine(id) {
+      if (!confirm('Delete this medicine batch from inventory?')) return;
+      medicines = medicines.filter(m => m.id !== id);
+      cart = cart.filter(c => c.id !== id);
+      saveData();
+      renderInventory();
+    }
+
+    function resetMedForm() {
+      document.getElementById('med-form').reset();
+      document.getElementById('med-id').value = '';
+      document.getElementById('inv-form-title').textContent = 'Add New Medicine Batch';
+      document.getElementById('med-submit-btn').textContent = 'Add Medicine';
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById('inv-search').value || '').toLowerCase();
+      const filtered = medicines.filter(m =>
+        m.name.toLowerCase().includes(q) ||
+        m.generic.toLowerCase().includes(q) ||
+        m.batch.toLowerCase().includes(q)
+      );
+
+      const tbody = document.getElementById('inventory-table');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted)">No medicines found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(m => {
+        const exp = getExpiryStatus(m.expiry);
+        const stockBadge = m.qty === 0
+          ? '<span class="badge badge-danger">Out</span>'
+          : (m.qty < 10 ? '<span class="badge badge-warn">Low</span>' : '');
+        return `
+          <tr>
+            <td><strong>${esc(m.name)}</strong><br><small style="color:var(--muted)">${esc(m.generic)}</small></td>
+            <td>${esc(m.category)}</td>
+            <td>${esc(m.batch)}</td>
+            <td>${esc(m.expiry)}</td>
+            <td>${m.qty} ${stockBadge}</td>
+            <td>₹${m.mrp.toFixed(2)}</td>
+            <td>${m.gst}%</td>
+            <td><span class="badge ${exp.cls}">${exp.label}</span></td>
+            <td>
+              <button class="btn btn-secondary btn-sm" onclick="editMedicine('${m.id}')">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteMedicine('${m.id}')">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // --- POS / Billing ---
+    function renderPosSearch() {
+      const q = (document.getElementById('pos-search').value || '').toLowerCase();
+      const filtered = medicines.filter(m =>
+        m.name.toLowerCase().includes(q) ||
+        m.generic.toLowerCase().includes(q) ||
+        m.batch.toLowerCase().includes(q)
+      );
+
+      const container = document.getElementById('pos-results');
+      if (!filtered.length) {
+        container.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted)">No matching medicines.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(m => {
+        const exp = getExpiryStatus(m.expiry);
+        const disabled = m.qty <= 0 || exp.code === 'expired';
+        return `
+          <div class="med-item">
+            <div class="med-item-info">
+              <strong>${esc(m.name)} <span class="badge ${exp.cls}">${exp.label}</span></strong>
+              <small>${esc(m.generic)} | Batch: ${esc(m.batch)} | Exp: ${esc(m.expiry)} | Stock: <b>${m.qty}</b> | ₹${m.mrp.toFixed(2)}</small>
+            </div>
+            <button class="btn btn-primary btn-sm" ${disabled ? 'disabled style="opacity:0.45;cursor:not-allowed"' : ''} onclick="addToCart('${m.id}')">
+              ${exp.code === 'expired' ? 'Expired' : (m.qty <= 0 ? 'No Stock' : '+ Add')}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(medId) {
+      const med = medicines.find(m => m.id === medId);
+      if (!med || med.qty <= 0) return;
+      if (getExpiryStatus(med.expiry).code === 'expired') {
+        alert('Cannot sell an expired medicine!');
+        return;
+      }
+
+      const existing = cart.find(c => c.id === medId);
+      if (existing) {
+        if (existing.qty + 1 > med.qty) {
+          alert(`Only ${med.qty} units available in stock!`);
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cart.push({ id: med.id, name: med.name, batch: med.batch, expiry: med.expiry, mrp: med.mrp, gst: med.gst, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function updateCartQty(medId, newQty) {
+      const qty = parseInt(newQty, 10);
+      const med = medicines.find(m => m.id === medId);
+      const item = cart.find(c => c.id === medId);
+      if (!item || !med) return;
+
+      if (isNaN(qty) || qty <= 0) {
+        removeFromCart(medId);
+        return;
+      }
+      if (qty > med.qty) {
+        alert(`Only ${med.qty} units available in stock!`);
+        renderCart();
+        return;
+      }
+      item.qty = qty;
+      renderCart();
+    }
+
+    function removeFromCart(medId) {
+      cart = cart.filter(c => c.id !== medId);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById('cust-name').value = '';
+      document.getElementById('cust-phone').value = '';
+      document.getElementById('cust-doctor').value = '';
+      document.getElementById('bill-discount').value = '0';
+      renderCart();
+    }
+
+    function calculateTotals() {
+      const discPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('bill-discount').value) || 0));
+      let gross = 0;
+      let totalGst = 0;
+
+      cart.forEach(item => {
+        const lineGross = item.mrp * item.qty;
+        const lineNet = lineGross * (1 - discPct / 100);
+        const taxable = lineNet / (1 + item.gst / 100);
+        gross += lineGross;
+        totalGst += (lineNet - taxable);
+      });
+
+      const discountAmt = gross * (discPct / 100);
+      const netTotal = gross - discountAmt;
+      return { gross, discPct, discountAmt, totalGst, netTotal };
+    }
+
+    function renderCart() {
+      const tbody = document.getElementById('cart-table');
+      if (!cart.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Cart is empty. Add medicines from the left.</td></tr>';
+      } else {
+        tbody.innerHTML = cart.map(c => `
+          <tr>
+            <td><strong>${esc(c.name)}</strong><br><small style="color:var(--muted)">Batch: ${esc(c.batch)}</small></td>
+            <td style="width:75px"><input type="number" min="1" value="${c.qty}" onchange="updateCartQty('${c.id}', this.value)" /></td>
+            <td>₹${c.mrp.toFixed(2)}</td>
+            <td>₹${(c.mrp * c.qty).toFixed(2)}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="removeFromCart('${c.id}')">×</button></td>
+          </tr>
+        `).join('');
+      }
+
+      const t = calculateTotals();
+      document.getElementById('sum-gross').textContent = `₹${t.gross.toFixed(2)}`;
+      document.getElementById('sum-discount').textContent = `- ₹${t.discountAmt.toFixed(2)}`;
+      document.getElementById('sum-gst').textContent = `₹${t.totalGst.toFixed(2)}`;
+      document.getElementById('sum-net').textContent = `₹${t.netTotal.toFixed(2)}`;
+    }
+
+    function checkout() {
+      if (!cart.length) {
+        alert('Please add at least one medicine to the bill.');
+        return;
+      }
+
+      // Final stock verification
+      for (const item of cart) {
+        const med = medicines.find(m => m.id === item.id);
+        if (!med || med.qty < item.qty) {
+          alert(`Insufficient stock for ${item.name}`);
+          return;
+        }
+      }
+
+      // Deduct stock
+      cart.forEach(item => {
+        const med = medicines.find(m => m.id === item.id);
+        med.qty -= item.qty;
+      });
+
+      const t = calculateTotals();
+      const invoice = {
+        invoiceNo: 'INV-' + String(sales.length + 1001),
+        dateISO: new Date().toISOString(),
+        dateDisplay: new Date().toLocaleString('en-IN'),
+        customer: document.getElementById('cust-name').value.trim() || 'Walk-in Customer',
+        phone: document.getElementById('cust-phone').value.trim(),
+        doctor: document.getElementById('cust-doctor').value.trim(),
+        items: JSON.parse(JSON.stringify(cart)),
+        ...t
+      };
+
+      sales.unshift(invoice);
+      saveData();
+      clearCart();
+      renderPosSearch();
+      showInvoice(invoice);
+    }
+
+    // --- Sales History & Invoice Printing ---
+    function renderSales() {
+      const q = (document.getElementById('sales-search').value || '').toLowerCase();
+      const filtered = sales.filter(s =>
+        s.invoiceNo.toLowerCase().includes(q) ||
+        s.customer.toLowerCase().includes(q)
+      );
+
+      const tbody = document.getElementById('sales-table');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">No sales recorded yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => `
+        <tr>
+          <td><strong>${esc(s.invoiceNo)}</strong></td>
+          <td>${esc(s.dateDisplay)}</td>
+          <td>${esc(s.customer)} ${s.phone ? `<br><small>${esc(s.phone)}</small>` : ''}</td>
+          <td>${esc(s.doctor || '-')}</td>
+          <td>${s.items.reduce((a, b) => a + b.qty, 0)}</td>
+          <td><strong>₹${s.netTotal.toFixed(2)}</strong></td>
+          <td><button class="btn btn-secondary btn-sm" onclick="viewInvoice('${s.invoiceNo}')">View / Print</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function viewInvoice(invNo) {
+      const inv = sales.find(s => s.invoiceNo === invNo);
+      if (inv) showInvoice(inv);
+    }
+
+    function showInvoice(inv) {
+      const rows = inv.items.map((item, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(item.name)}</td>
+          <td>${esc(item.batch)}</td>
+          <td>${esc(item.expiry)}</td>
+          <td>${item.qty}</td>
+          <td>₹${item.mrp.toFixed(2)}</td>
+          <td>${item.gst}%</td>
+          <td>₹${(item.mrp * item.qty).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('invoice-content').innerHTML = `
+        <div class="invoice-header">
+          <h2 style="margin-bottom:4px;">${esc(settings.name)}</h2>
+          <div style="font-size:0.85rem;color:#475569;">${esc(settings.address)} | Ph: ${esc(settings.phone)}</div>
+          <div style="font-size:0.82rem;margin-top:4px;"><strong>DL No:</strong> ${esc(settings.dl)} &nbsp;|&nbsp; <strong>GSTIN:</strong> ${esc(settings.gstin)}</div>
+        </div>
+        <div class="invoice-meta">
+          <div>
+            <div><strong>Patient:</strong> ${esc(inv.customer)}</div>
+            ${inv.phone ? `<div><strong>Phone:</strong> ${esc(inv.phone)}</div>` : ''}
+            ${inv.doctor ? `<div><strong>Doctor:</strong> ${esc(inv.doctor)}</div>` : ''}
+          </div>
+          <div style="text-align:right;">
+            <div><strong>Invoice #:</strong> ${esc(inv.invoiceNo)}</div>
+            <div><strong>Date:</strong> ${esc(inv.dateDisplay)}</div>
+          </div>
+        </div>
+        <table style="margin-bottom:14px;">
+          <thead>
+            <tr><th>#</th><th>Item</th><th>Batch</th><th>Exp</th><th>Qty</th><th>MRP</th><th>GST</th><th>Amount</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="bill-summary">
+          <div class="summary-row"><span>Gross Total:</span><span>₹${inv.gross.toFixed(2)}</span></div>
+          <div class="summary-row"><span>Discount (${inv.discPct}%):</span><span>- ₹${inv.discountAmt.toFixed(2)}</span></div>
+          <div class="summary-row"><span>GST Included (CGST + SGST):</span><span>₹${inv.totalGst.toFixed(2)}</span></div>
+          <div class="summary-row total"><span>Net Amount Paid:</span><span>₹${inv.netTotal.toFixed(2)}</span></div>
+        </div>
+        <p style="text-align:center;font-size:0.8rem;color:#64748b;margin-top:16px;">Get Well Soon! Medicines once sold will not be taken back without original bill.</p>
+      `;
+      document.getElementById('invoice-modal').classList.add('open');
+    }
+
+    function closeInvoiceModal() {
+      document.getElementById('invoice-modal').classList.remove('open');
+    }
+
+    // --- Settings & Backup ---
+    function loadSettingsForm() {
+      document.getElementById('set-name').value = settings.name;
+      document.getElementById('set-dl').value = settings.dl;
+      document.getElementById('set-gstin').value = settings.gstin;
+      document.getElementById('set-phone').value = settings.phone;
+      document.getElementById('set-address').value = settings.address
